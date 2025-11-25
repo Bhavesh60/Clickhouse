@@ -1,0 +1,45 @@
+version: '3.8'
+
+
+volumes:
+  clickhouse_data:
+
+services:
+  
+  clickhouse:
+    image: clickhouse/clickhouse-server:latest
+    container_name: clickhouse_server
+    ports:
+      - "8123:8123" 
+      - "9000:9000" 
+    environment:
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: test
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8123/ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - analytics_net
+
+  
+  superset:
+    
+    build: .
+    container_name: superset_app
+    ports:
+      - "8088:8088"
+    depends_on:
+      - clickhouse
+    environment:
+     
+      SUPERSET_SECRET_KEY: 'complex_secret_key_for_poc_only'
+    networks:
+      - analytics_net
+
+networks:
+  analytics_net:
+    driver: bridge
